@@ -92,6 +92,17 @@ def main():
         on_disk = f.read()
     if on_disk != data:
         raise RuntimeError("read-back check failed: entry.txt differs")
+    # Read-back gate check: the file as text must itself satisfy the
+    # competition gate, not just match the in-memory line — a stray
+    # byte written by the filesystem layer would otherwise slip past.
+    decoded = on_disk.decode("utf-8")
+    if decoded != line:
+        raise RuntimeError("read-back check failed: entry.txt text differs")
+    if not 1 <= len(decoded) <= MAX_LINE_CHARS:
+        raise RuntimeError(
+            "read-back check failed: entry.txt is %d chars, gate is 1-%d"
+            % (len(decoded), MAX_LINE_CHARS)
+        )
     digest = hashlib.sha256(on_disk).hexdigest()
     print("wrote %s (%d chars, %d bytes, sha256 %s)"
           % (out_path, len(line), len(data), digest))
